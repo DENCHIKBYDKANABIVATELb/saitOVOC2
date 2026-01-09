@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: farm_marketplace_app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    networks:
+      - farm_marketplace
+    depends_on:
+      - db
+      - redis
+
+  nginx:
+    image: nginx:alpine
+    container_name: farm_marketplace_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    networks:
+      - farm_marketplace
+    depends_on:
+      - app
+
+  db:
+    image: postgres:15
+    container_name: farm_marketplace_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: farm_marketplace
+      POSTGRES_USER: farm_user
+      POSTGRES_PASSWORD: farm_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - farm_marketplace
+
+  redis:
+    image: redis:7-alpine
+    container_name: farm_marketplace_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - farm_marketplace
+
+  minio:
+    image: minio/minio:latest
+    container_name: farm_marketplace_minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - farm_marketplace
+
+volumes:
+  postgres_data:
+  minio_data:
+
+networks:
+  farm_marketplace:
+    driver: bridge
+

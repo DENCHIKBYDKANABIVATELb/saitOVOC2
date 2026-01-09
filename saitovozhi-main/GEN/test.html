@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farm Marketplace - Мини-маркетплейс фермерских продуктов</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 4rem 0;
+        }
+        .product-card {
+            transition: transform 0.3s ease;
+            height: 100%;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .farmer-card {
+            border: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .category-card {
+            text-align: center;
+            padding: 2rem;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .category-card:hover {
+            border-color: #28a745;
+            background-color: #f8f9fa;
+        }
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #dc3545;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        .feature-icon {
+            margin-bottom: 1rem;
+        }
+        .btn-cart {
+            position: relative;
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+        .cart-item {
+            border-bottom: 1px solid #e9ecef;
+            padding: 1rem 0;
+        }
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+        .total-price {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #28a745;
+        }
+
+        /* Переливающиеся кнопки */
+        .btn-success,
+        #authBtn,
+        .btn-light,
+        .btn-outline-light {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .btn-success,
+        #authBtn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            border: none;
+            box-shadow: 0 3px 8px rgba(32, 201, 151, 0.4);
+            color: white;
+        }
+        .btn-success:hover,
+        #authBtn:hover {
+            background: linear-gradient(135deg, #2ec953, #25dfaa);
+            box-shadow: 0 5px 15px rgba(32, 201, 151, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-light,
+        .btn-outline-light {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            color: #28a745;
+            border: 1px solid #ced4da;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+        .btn-light:hover,
+        .btn-outline-light:hover {
+            background: linear-gradient(135deg, #ffffff, #f1f3f5);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+
+        /* Эффект перелива */
+        .btn-success::before,
+        #authBtn::before,
+        .btn-light::before,
+        .btn-outline-light::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -100%;
+            width: 60px;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.5);
+            transform: rotate(25deg);
+            transition: left 0.7s ease;
+            z-index: 1;
+        }
+        .btn-success:hover::before,
+        #authBtn:hover::before,
+        .btn-light:hover::before,
+        .btn-outline-light:hover::before {
+            left: 150%;
+        }
+
+        /* Promo Toast */
+        .toast-promo {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            max-width: 320px;
+            z-index: 9999;
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            display: none;
+            animation: fadeInUp 0.6s ease forwards;
+        }
+        .toast-promo.show {
+            display: block;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-promo .close-btn {
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#home">
+                <i class="fas fa-seedling text-success"></i>
+                Farm Marketplace
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#home">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#products">Продукты</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#farmers">Фермеры</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#about">О нас</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item">
+                        <button class="btn btn-outline-success btn-cart" data-bs-toggle="modal" data-bs-target="#cartModal">
+                            <i class="fas fa-shopping-cart"></i>
+                            Корзина
+                            <span class="cart-badge" id="cartCount">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item ms-2">
+                        <button class="btn btn-success" id="authBtn">
+                            <i class="fas fa-user"></i>
+                            <span id="authBtnText">Войти</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="display-4 fw-bold mb-4">Свежие продукты от фермеров</h1>
+                    <p class="lead mb-4">Покупайте натуральные продукты напрямую от проверенных фермеров. Качество, которое вы можете почувствовать!</p>
+                    <a href="#products" class="btn btn-light btn-lg me-3">
+                        <i class="fas fa-shopping-basket"></i>
+                        Смотреть продукты
+                    </a>
+                    <a href="#farmers" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-users"></i>
+                        Наши фермеры
+                    </a>
+                </div>
+                <div class="col-md-4 text-center">
+                    <i class="fas fa-seedling" style="font-size: 8rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Products -->
+    <section id="products" class="py-5">
+        <div class="container">
+            <h2 class="text-center mb-5">Рекомендуемые продукты</h2>
+            <div class="row" id="productsContainer">
+                <!-- Initially empty -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="py-5 bg-light">
+        <div class="container">
+            <h2 class="text-center mb-5">Категории продуктов</h2>
+            <div class="row" id="categoriesContainer">
+                <!-- Will be filled by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Farmers -->
+    <section id="farmers" class="py-5">
+        <div class="container">
+            <h2 class="text-center mb-5">Наши фермеры</h2>
+            <div class="row" id="farmersContainer">
+                <!-- Will be filled by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="about" class="py-5 bg-light">
+        <div class="container">
+            <h2 class="text-center mb-5">Почему выбирают нас?</h2>
+            <div class="row">
+                <div class="col-md-4 text-center mb-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-leaf text-success" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4>Натуральные продукты</h4>
+                    <p>Все продукты выращиваются без использования вредных химикатов и пестицидов</p>
+                </div>
+                <div class="col-md-4 text-center mb-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-truck text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4>Быстрая доставка</h4>
+                    <p>Доставляем свежие продукты прямо к вашей двери в кратчайшие сроки</p>
+                </div>
+                <div class="col-md-4 text-center mb-4">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt text-warning" style="font-size: 3rem;"></i>
+                    </div>
+                    <h4>Гарантия качества</h4>
+                    <p>Все фермеры проходят проверку и имеют необходимые сертификаты</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feedback Section -->
+    <section class="py-5 bg-dark text-light">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6 mb-4 mb-md-0 text-center text-md-start">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-seedling text-success me-2" style="font-size: 2rem;"></i>
+                        <h3 class="mb-0">Farm Marketplace</h3>
+                    </div>
+                    <h2 class="mb-3">Обратная связь</h2>
+                    <p class="lead text-muted">
+                        Будем очень рады вашему отзыву!<br>
+                        Расскажите, как мы можем стать лучше — ваше мнение важно для нас.
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <form id="feedbackForm" class="p-4 rounded bg-black border border-secondary">
+                        <div class="mb-3">
+                            <input type="text" class="form-control bg-dark text-light border-secondary" id="feedbackName" placeholder="Ваше имя" required>
+                        </div>
+                        <div class="mb-3">
+                            <input type="email" class="form-control bg-dark text-light border-secondary" id="feedbackEmail" placeholder="Ваш email" required>
+                        </div>
+                        <div class="mb-3">
+                            <textarea class="form-control bg-dark text-light border-secondary" id="feedbackMessage" rows="4" placeholder="Ваш отзыв..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-paper-plane me-2"></i>Отправить отзыв
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Farm Marketplace</h5>
+                    <p>Свежие продукты напрямую от фермеров</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <p>&copy; 2025 Farm Marketplace. Все права защищены.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cart Modal -->
+    <div class="modal fade" id="cartModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-shopping-cart"></i>
+                        Корзина покупок
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="cartContent">
+                    <!-- Cart items will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <div class="total-price me-auto" id="cartTotal">Итого: 0 ₽</div>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Продолжить покупки</button>
+                    <button type="button" class="btn btn-success" id="checkoutBtn">Оформить заказ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div class="modal fade" id="authModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="authModalLabel">
+                        <i class="fas fa-user"></i>
+                        <span id="authTitle">Вход в систему</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Login Form -->
+                    <form id="loginForm" class="d-none">
+                        <div class="mb-3">
+                            <label for="loginEmail" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="loginEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="loginPassword" class="form-label">Пароль</label>
+                            <input type="password" class="form-control" id="loginPassword" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Войти</button>
+                    </form>
+
+                    <!-- Register Form -->
+                    <form id="registerForm" class="d-none">
+                        <div class="mb-3">
+                            <label for="registerName" class="form-label">Имя</label>
+                            <input type="text" class="form-control" id="registerName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="registerEmail" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="registerEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="registerPassword" class="form-label">Пароль</label>
+                            <input type="password" class="form-control" id="registerPassword" required minlength="6">
+                        </div>
+                        <div class="mb-3">
+                            <label for="registerConfirmPassword" class="form-label">Повторите пароль</label>
+                            <input type="password" class="form-control" id="registerConfirmPassword" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Зарегистрироваться</button>
+                    </form>
+
+                    <div class="text-center mt-3">
+                        <small>
+                            <span id="switchToRegister">Нет аккаунта? <a href="#" id="showRegister">Зарегистрироваться</a></span>
+                            <span id="switchToLogin" class="d-none">Уже есть аккаунт? <a href="#" id="showLogin">Войти</a></span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Promo Toast -->
+    <div id="promoToast" class="toast-promo">
+        <span class="close-btn" onclick="document.getElementById('promoToast').classList.remove('show')">&times;</span>
+        <strong>От нашей продукции!</strong><br>
+        Попробуйте нашу продукцию — свежесть, которую вы почувствуете!
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Данные
+        const products = [
+            {
+                id: 1,
+                name: 'Свежие помидоры',
+                price: 250,
+                unit: 'кг',
+                image: 'https://images.unsplash.com/photo-1546470427-2a2b0b0b0b0b?w=300&h=200&fit=crop',
+                farmer: 'Эко-ферма "Зеленые поля"',
+                organic: true,
+                rating: 4.8,
+                description: 'Сочные красные помидоры, выращенные в теплице без использования химикатов.',
+                category: 'Овощи'
+            },
+            {
+                id: 2,
+                name: 'Молодой картофель',
+                price: 180,
+                unit: 'кг',
+                image: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=300&h=200&fit=crop',
+                farmer: 'Эко-ферма "Зеленые поля"',
+                organic: true,
+                rating: 4.6,
+                description: 'Молодой картофель сорта "Ранняя роза". Нежный вкус, идеально подходит для варки.',
+                category: 'Овощи'
+            },
+            {
+                id: 3,
+                name: 'Яблоки "Антоновка"',
+                price: 320,
+                unit: 'кг',
+                image: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=300&h=200&fit=crop',
+                farmer: 'Сад "Русские яблоки"',
+                organic: true,
+                rating: 4.9,
+                description: 'Классический русский сорт яблок с кисло-сладким вкусом.',
+                category: 'Фрукты'
+            },
+            {
+                id: 4,
+                name: 'Домашние яйца',
+                price: 120,
+                unit: 'десяток',
+                image: 'https://images.unsplash.com/photo-1582722872445-48f60103fc96?w=300&h=200&fit=crop',
+                farmer: 'Птицеферма "Деревенские"',
+                organic: true,
+                rating: 4.7,
+                description: 'Свежие яйца от кур свободного выгула. Богаты белком и витаминами.',
+                category: 'Яйца'
+            },
+            {
+                id: 5,
+                name: 'Натуральный мёд',
+                price: 800,
+                unit: 'кг',
+                image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=300&h=200&fit=crop',
+                farmer: 'Пасека "Медовый край"',
+                organic: true,
+                rating: 4.9,
+                description: 'Цветочный мёд с собственной пасеки. Собран в экологически чистых районах.',
+                category: 'Мёд'
+            },
+            {
+                id: 6,
+                name: 'Свежая зелень',
+                price: 150,
+                unit: 'пучок',
+                image: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=300&h=200&fit=crop',
+                farmer: 'Теплица "Зеленая волна"',
+                organic: true,
+                rating: 4.5,
+                description: 'Смесь свежей зелени: укроп, петрушка, базилик, кинза.',
+                category: 'Овощи'
+            },
+            {
+                id: 7,
+                name: 'Творог домашний',
+                price: 220,
+                unit: 'кг',
+                image: 'https://images.unsplash.com/photo-1609083294460-97c45d3a8f3a?w=300&h=200&fit=crop',
+                farmer: 'Ферма "Молочная долина"',
+                organic: true,
+                rating: 4.8,
+                description: 'Нежный домашний творог из коровьего молока.',
+                category: 'Молочные продукты'
+            },
+            {
+                id: 8,
+                name: 'Курица фермерская',
+                price: 350,
+                unit: 'шт',
+                image: 'https://images.unsplash.com/photo-1607623812088-d1c6a1ec7f16?w=300&h=200&fit=crop',
+                farmer: 'Птицеферма "Деревенские"',
+                organic: true,
+                rating: 4.7,
+                description: 'Молодая курица, выращенная на натуральном корме.',
+                category: 'Мясо и птица'
+            }
+        ];
+
+        const categories = [
+            { name: 'Овощи', icon: 'fas fa-carrot', color: 'text-success' },
+            { name: 'Фрукты', icon: 'fas fa-apple-alt', color: 'text-warning' },
+            { name: 'Молочные продукты', icon: 'fas fa-cheese', color: 'text-info' },
+            { name: 'Мясо и птица', icon: 'fas fa-drumstick-bite', color: 'text-danger' },
+            { name: 'Яйца', icon: 'fas fa-egg', color: 'text-warning' },
+            { name: 'Мёд', icon: 'fas fa-honey-pot', color: 'text-warning' }
+        ];
+
+        const farmers = [
+            {
+                name: 'Эко-ферма "Зеленые поля"',
+                owner: 'Иван Петров',
+                rating: 4.8,
+                orders: 156,
+                description: 'Семейная ферма, специализирующаяся на выращивании органических овощей и фруктов.',
+                image: 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=300&h=200&fit=crop'
+            },
+            {
+                name: 'Сад "Русские яблоки"',
+                owner: 'Мария Сидорова',
+                rating: 4.9,
+                orders: 89,
+                description: 'Специализируемся на выращивании традиционных русских сортов яблок.',
+                image: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=300&h=200&fit=crop'
+            },
+            {
+                name: 'Пасека "Медовый край"',
+                owner: 'Алексей Козлов',
+                rating: 4.9,
+                orders: 234,
+                description: 'Профессиональная пасека с более чем 20-летним опытом производства мёда.',
+                image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=300&h=200&fit=crop'
+            }
+        ];
+
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+        // DOM
+        const authBtn = document.getElementById('authBtn');
+        const authBtnText = document.getElementById('authBtnText');
+        const authModal = document.getElementById('authModal');
+        const authTitle = document.getElementById('authTitle');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const showRegister = document.getElementById('showRegister');
+        const showLogin = document.getElementById('showLogin');
+        const switchToRegister = document.getElementById('switchToRegister');
+        const switchToLogin = document.getElementById('switchToLogin');
+
+        // INIT
+        document.addEventListener('DOMContentLoaded', function() {
+            cart = JSON.parse(localStorage.getItem('cart')) || [];
+            currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+            loadProducts([]); // изначально пусто
+            loadCategories();
+            loadFarmers();
+            updateCartCount();
+            updateCartDisplay();
+            updateAuthUI();
+        });
+
+        function updateAuthUI() {
+            if (currentUser) {
+                authBtnText.textContent = currentUser.name || 'Профиль';
+            } else {
+                authBtnText.textContent = 'Войти';
+            }
+        }
+
+        function loadProducts(productList) {
+            const container = document.getElementById('productsContainer');
+            if (productList.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center py-4 text-muted">Выберите категорию, чтобы увидеть товары</div>';
+            } else {
+                container.innerHTML = productList.map(product => `
+                    <div class="col-md-4 mb-4">
+                        <div class="card product-card h-100">
+                            <img src="${product.image}" class="card-img-top" alt="${product.name}" style="height: 200px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title">${product.name}</h5>
+                                <p class="card-text text-muted small">${product.farmer}</p>
+                                <p class="card-text">${product.description}</p>
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="h5 text-success">${product.price} ₽</span>
+                                        <span class="badge bg-success">${product.unit}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <div>
+                                            <i class="fas fa-star text-warning"></i>
+                                            <span class="small">${product.rating}</span>
+                                        </div>
+                                        ${product.organic ? '<span class="badge bg-success">Органический</span>' : ''}
+                                    </div>
+                                    <button class="btn btn-success w-100" onclick="addToCart(${product.id})">
+                                        <i class="fas fa-cart-plus"></i>
+                                        В корзину
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function loadCategories() {
+            const container = document.getElementById('categoriesContainer');
+            container.innerHTML = categories.map(cat => `
+                <div class="col-md-2 mb-4">
+                    <div class="category-card" onclick="filterByCategory('${cat.name}')">
+                        <i class="${cat.icon} ${cat.color} mb-3" style="font-size: 2rem;"></i>
+                        <h6>${cat.name}</h6>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadFarmers() {
+            const container = document.getElementById('farmersContainer');
+            container.innerHTML = farmers.map(farmer => `
+                <div class="col-md-4 mb-4">
+                    <div class="card farmer-card h-100">
+                        <img src="${farmer.image}" class="card-img-top" alt="${farmer.name}" style="height: 200px; object-fit: cover;">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">${farmer.name}</h5>
+                            <p class="card-text text-muted">Владелец: ${farmer.owner}</p>
+                            <p class="card-text">${farmer.description}</p>
+                            <div class="mb-3">
+                                <span class="badge bg-success">★ ${farmer.rating}</span>
+                                <span class="badge bg-primary">${farmer.orders} заказов</span>
+                            </div>
+                            <button class="btn btn-outline-success">Подробнее</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterByCategory(categoryName) {
+            const filtered = products.filter(p => p.category === categoryName);
+            loadProducts(filtered);
+            document.getElementById('products').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Корзина
+        function addToCart(productId) {
+            if (!currentUser) {
+                showNotification('Пожалуйста, войдите или зарегистрируйтесь.', 'warning');
+                new bootstrap.Modal(authModal).show();
+                return;
+            }
+            const product = products.find(p => p.id === productId);
+            const existingItem = cart.find(item => item.id === productId);
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    unit: product.unit,
+                    image: product.image,
+                    quantity: 1
+                });
+            }
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartCount();
+            updateCartDisplay();
+            showNotification('Товар добавлен в корзину!', 'success');
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartCount();
+            updateCartDisplay();
+        }
+
+        function updateQuantity(productId, newQuantity) {
+            const item = cart.find(item => item.id === productId);
+            if (item) {
+                if (newQuantity <= 0) {
+                    removeFromCart(productId);
+                } else {
+                    item.quantity = newQuantity;
+                    localStorage.setItem('cart', JSON.stringify(cart));
+                    updateCartCount();
+                    updateCartDisplay();
+                }
+            }
+        }
+
+        function updateCartCount() {
+            const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('cartCount').textContent = count;
+        }
+
+        function updateCartDisplay() {
+            const container = document.getElementById('cartContent');
+            const totalElement = document.getElementById('cartTotal');
+            if (cart.length === 0) {
+                container.innerHTML = '<p class="text-center text-muted">Корзина пуста</p>';
+                totalElement.textContent = 'Итого: 0 ₽';
+                return;
+            }
+            container.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div class="row align-items-center">
+                        <div class="col-md-2">
+                            <img src="${item.image}" class="img-fluid rounded" style="width: 60px; height: 60px; object-fit: cover;">
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="mb-0">${item.name}</h6>
+                            <small class="text-muted">${item.price} ₽ за ${item.unit}</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="input-group">
+                                <button class="btn btn-outline-secondary btn-sm" onclick="updateQuantity(${item.id}, ${item.quantity - 1})">-</button>
+                                <input type="number" class="form-control form-control-sm text-center" value="${item.quantity}" min="1" onchange="updateQuantity(${item.id}, parseInt(this.value))">
+                                <button class="btn btn-outline-secondary btn-sm" onclick="updateQuantity(${item.id}, ${item.quantity + 1})">+</button>
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <span class="fw-bold">${item.price * item.quantity} ₽</span>
+                        </div>
+                        <div class="col-md-1">
+                            <button class="btn btn-outline-danger btn-sm" onclick="removeFromCart(${item.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            totalElement.textContent = `Итого: ${total} ₽`;
+        }
+
+        function showNotification(message, type = 'info') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            alertDiv.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+            document.body.appendChild(alertDiv);
+            setTimeout(() => alertDiv.remove(), 3000);
+        }
+
+        // AUTH
+        function login(email, password) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                currentUser = { name: user.name, email: user.email };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                updateAuthUI();
+                showNotification(`Добро пожаловать, ${user.name}!`, 'success');
+                bootstrap.Modal.getInstance(authModal).hide();
+            } else {
+                showNotification('Неверный email или пароль.', 'danger');
+            }
+        }
+
+        function register(name, email, password) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            if (users.some(u => u.email === email)) {
+                showNotification('Пользователь с таким email уже существует.', 'warning');
+                return false;
+            }
+            users.push({ name, email, password });
+            localStorage.setItem('users', JSON.stringify(users));
+            currentUser = { name, email };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            updateAuthUI();
+            showNotification('Регистрация успешно завершена!', 'success');
+            bootstrap.Modal.getInstance(authModal).hide();
+            return true;
+        }
+
+        loginForm.addEventListener('submit', e => {
+            e.preventDefault();
+            login(document.getElementById('loginEmail').value, document.getElementById('loginPassword').value);
+        });
+
+        registerForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const pass = document.getElementById('registerPassword').value;
+            const confirm = document.getElementById('registerConfirmPassword').value;
+            if (pass !== confirm) return showNotification('Пароли не совпадают.', 'danger');
+            if (pass.length < 6) return showNotification('Пароль должен содержать минимум 6 символов.', 'warning');
+            register(name, email, pass);
+        });
+
+        showRegister.addEventListener('click', e => {
+            e.preventDefault();
+            loginForm.classList.add('d-none');
+            registerForm.classList.remove('d-none');
+            authTitle.textContent = 'Регистрация';
+            switchToRegister.classList.add('d-none');
+            switchToLogin.classList.remove('d-none');
+        });
+
+        showLogin.addEventListener('click', e => {
+            e.preventDefault();
+            registerForm.classList.add('d-none');
+            loginForm.classList.remove('d-none');
+            authTitle.textContent = 'Вход в систему';
+            switchToLogin.classList.add('d-none');
+            switchToRegister.classList.remove('d-none');
+        });
+
+        // ВЫХОД ИЗ АККАУНТА
+        authBtn.addEventListener('click', function() {
+            if (currentUser) {
+                if (confirm(`Выйти из аккаунта ${currentUser.name}?`)) {
+                    currentUser = null;
+                    localStorage.removeItem('currentUser');
+                    updateAuthUI();
+                    showNotification('Вы успешно вышли из аккаунта.', 'info');
+                }
+            } else {
+                loginForm.classList.remove('d-none');
+                registerForm.classList.add('d-none');
+                authTitle.textContent = 'Вход в систему';
+                switchToLogin.classList.add('d-none');
+                switchToRegister.classList.remove('d-none');
+                new bootstrap.Modal(authModal).show();
+            }
+        });
+
+        // Checkout
+        document.getElementById('checkoutBtn').addEventListener('click', function() {
+            if (!currentUser) {
+                showNotification('Пожалуйста, войдите в аккаунт, чтобы оформить заказ.', 'warning');
+                new bootstrap.Modal(authModal).show();
+                return;
+            }
+            if (cart.length === 0) {
+                showNotification('Корзина пуста!', 'warning');
+                return;
+            }
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            showNotification(`Заказ на сумму ${total} ₽ успешно оформлен! Спасибо, ${currentUser.name}!`, 'success');
+            cart = [];
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartCount();
+            updateCartDisplay();
+            bootstrap.Modal.getInstance(document.getElementById('cartModal')).hide();
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        // Feedback
+        document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            showNotification('Спасибо за ваш отзыв! Мы ценим ваше мнение.', 'success');
+            this.reset();
+        });
+
+        // Promo toast через 10 сек
+        setTimeout(() => {
+            const promoToast = document.getElementById('promoToast');
+            if (promoToast && !JSON.parse(localStorage.getItem('promoShown') || 'false')) {
+                promoToast.classList.add('show');
+                localStorage.setItem('promoShown', 'true');
+            }
+        }, 10000);
+    </script>
+</body>
+</html>
